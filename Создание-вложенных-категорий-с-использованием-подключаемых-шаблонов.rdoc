@@ -1,0 +1,116 @@
+app/Http/Controllers/CategoryController.php
+
+ public function index()
+ {
+    return view('category.index', [
+        'categories' => Category::get()
+    ]);
+ }
+
+ public function create()
+ {
+    return view('category.create', [
+        'category' => [],
+        'categories' => Category::with('children')->where('parent_id', 0)->get(),
+        'delimiter' => ''
+    ]);
+ }
+
+ public function store(Request $request)
+ {
+    Category::create($request->all());
+
+    return redirect()->route('category.index');
+ }
+
+resources/views/category/index.blade.php
+
+ @extends('layouts.app')
+
+ @section('content')
+   <div class="container">
+        <a href="{{ route('category.create') }}" class="btn btn-primary">Создать</a>
+        <hr>
+        <table class="table">
+            <thead>
+                <tr>
+		    <th>Наименование</th>
+		    <th class="text-right">Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($categories as $category)
+                    <tr>
+                        <td>{{ $category->title ?? '' }}</td>
+                        <td class="text-right">
+                            <a class="btn btn-primary" href="{{ route('category.edit', $category) }}">Редактировать</a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="2">
+                            <h1 class="text-center">Категории отсуствуют</h1>
+                        </td>
+                    </tr>
+                @endforelse
+        </tbody>
+    </table>
+ </div>
+ @endsection
+
+
+resources/views/category/create.blade.php
+
+ @extends('layouts.app')
+ @section('content')
+    <div class="container">
+        <form action="{{ route('category.store') }}" method="post">
+            @csrf
+            @include('category._form')
+        </form>
+    </div>
+ @endsection
+
+resources/views/category/_form.blade.php
+
+ <div class="form-group">
+    <input type="text" class="form-control" name="title" value="{{ $category->title ?? '' }}" placeholder="Наименование категории">
+ </div>
+ 
+ <div class="form-group">
+    <select name="parent_id" class="form-control">
+        <option value="0">-- без родительской категории --</option>
+            @include('category._categories')
+    </select>
+ </div>
+ <hr>
+ <button type="submit" class="btn btn-primary">Сохранить</button>
+
+
+resources/views/category/_categories.blade.php
+
+ @foreach ($categories as $categoryItem)
+    <option value="{{ $categoryItem->id ?? '' }}"
+    @isset ($category->id)
+	    
+        @if ($category->parent_id == $categoryItem->id)
+            selected="" 
+        @endif
+
+        @if ($category->id == $categoryItem->id)
+            disabled="" 
+        @endif
+
+    @endisset
+    >
+        {{ $delimiter ?? '' }}{{ $categoryItem->title ?? '' }}
+    </option>
+
+    @isset ($categoryItem->children)
+        @include('category._categories', [
+            'categories' => $categoryItem->children,
+            'delimiter' => ' - ' . $delimiter
+        ])
+    @endisset
+	
+ @endforeach
